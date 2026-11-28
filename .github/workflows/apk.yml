@@ -11,15 +11,21 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - run: npm install
-      - run: npx cap add android
-      - run: npx cap sync android
-      - name: Tela deitada (landscape)
-        run: sed -i '0,/<activity/s//<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
-      - name: Compilar
-        working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+      - name: Compilar APK
+        shell: bash
+        run: |
+          set -e
+          P=$(find . -name capacitor.config.json -not -path '*/node_modules/*' | head -1)
+          if [ -z "$P" ]; then echo "ERRO: capacitor.config.json nao encontrado. Envie os arquivos do projeto."; ls -R | head -50; exit 1; fi
+          cd "$(dirname "$P")"
+          npm install
+          npx cap add android
+          npx cap sync android
+          sed -i '0,/<activity/s//<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: DungeonZero-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app-debug.apk"
